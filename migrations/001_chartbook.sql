@@ -1,0 +1,1 @@
+CREATE TABLE IF NOT EXISTS posts (id UUID PRIMARY KEY DEFAULT gen_random_uuid(), author_name TEXT NOT NULL, body TEXT NOT NULL DEFAULT '', media_url TEXT, media_type TEXT, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW());
