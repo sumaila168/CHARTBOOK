@@ -1,0 +1,24 @@
+-- CHARTBOOK Supabase setup. Run in Supabase SQL Editor.
+create extension if not exists pgcrypto;
+create table if not exists public.posts (id uuid primary key default gen_random_uuid(), author_name text not null check (char_length(author_name) between 1 and 40), body text not null default '' check (char_length(body) <= 2000), media_url text, media_type text, created_at timestamptz not null default now());
+create table if not exists public.messages (id uuid primary key default gen_random_uuid(), sender_name text not null check (char_length(sender_name) between 1 and 40), recipient_name text not null check (char_length(recipient_name) between 1 and 40), body text not null check (char_length(body) between 1 and 1500), created_at timestamptz not null default now());
+create table if not exists public.call_rooms (id uuid primary key default gen_random_uuid(), room_code text not null unique, title text not null default 'CHARTBOOK call', created_by text not null, created_at timestamptz not null default now(), active boolean not null default true);
+create table if not exists public.call_signals (id uuid primary key default gen_random_uuid(), room_code text not null, sender_id text not null, signal jsonb not null, created_at timestamptz not null default now());
+create table if not exists public.reports (id uuid primary key default gen_random_uuid(), item_type text not null, item_id text not null, reason text not null, details text not null default '', created_at timestamptz not null default now());
+create index if not exists posts_created_at_idx on public.posts(created_at desc);
+create index if not exists messages_pair_created_idx on public.messages(sender_name, recipient_name, created_at);
+create index if not exists call_signals_room_created_idx on public.call_signals(room_code, created_at);
+alter table public.posts enable row level security; alter table public.messages enable row level security; alter table public.call_rooms enable row level security; alter table public.call_signals enable row level security; alter table public.reports enable row level security;
+drop policy if exists posts_read_public on public.posts; create policy posts_read_public on public.posts for select to anon using (true);
+drop policy if exists posts_insert_public on public.posts; create policy posts_insert_public on public.posts for insert to anon with check (true);
+drop policy if exists messages_read_public on public.messages; create policy messages_read_public on public.messages for select to anon using (true);
+drop policy if exists messages_insert_public on public.messages; create policy messages_insert_public on public.messages for insert to anon with check (true);
+drop policy if exists rooms_read_public on public.call_rooms; create policy rooms_read_public on public.call_rooms for select to anon using (true);
+drop policy if exists rooms_insert_public on public.call_rooms; create policy rooms_insert_public on public.call_rooms for insert to anon with check (true);
+drop policy if exists signals_read_public on public.call_signals; create policy signals_read_public on public.call_signals for select to anon using (true);
+drop policy if exists signals_insert_public on public.call_signals; create policy signals_insert_public on public.call_signals for insert to anon with check (true);
+drop policy if exists reports_insert_public on public.reports; create policy reports_insert_public on public.reports for insert to anon with check (true);
+insert into storage.buckets (id,name,public,file_size_limit,allowed_mime_types) values ('chartbook-media','chartbook-media',true,31457280,array['image/jpeg','image/png','image/webp','image/gif','video/mp4','video/webm','audio/mpeg','audio/mp4','audio/ogg','audio/wav','audio/webm']) on conflict (id) do update set public=true,file_size_limit=31457280,allowed_mime_types=excluded.allowed_mime_types;
+drop policy if exists chartbook_media_read on storage.objects; create policy chartbook_media_read on storage.objects for select to anon using (bucket_id='chartbook-media');
+drop policy if exists chartbook_media_upload on storage.objects; create policy chartbook_media_upload on storage.objects for insert to anon with check (bucket_id='chartbook-media');
+do $$ begin if not exists (select 1 from pg_publication_tables where pubname='supabase_realtime' and schemaname='public' and tablename='posts') then alter publication supabase_realtime add table public.posts; end if; if not exists (select 1 from pg_publication_tables where pubname='supabase_realtime' and schemaname='public' and tablename='messages') then alter publication supabase_realtime add table public.messages; end if; if not exists (select 1 from pg_publication_tables where pubname='supabase_realtime' and schemaname='public' and tablename='call_signals') then alter publication supabase_realtime add table public.call_signals; end if; end $$;
