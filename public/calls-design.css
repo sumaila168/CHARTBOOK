@@ -1,0 +1,41 @@
+/* CHARTBOOK audio and video calls experience */
+.calls-hero{position:relative;display:flex;align-items:center;justify-content:space-between;gap:22px;min-height:205px;padding:28px 30px;border:1px solid #49375f;border-radius:22px;overflow:hidden;background:radial-gradient(circle at 83% 48%,#68467d66,transparent 28%),linear-gradient(115deg,#2b2044,#172b43 72%,#12303b)}
+.calls-hero h1{font-size:clamp(29px,3.5vw,42px);line-height:1.08;letter-spacing:-1.5px;margin:10px 0}
+.calls-hero p{max-width:540px;margin:0;color:#c0cadd;line-height:1.65}
+.calls-hero-pills{display:flex;gap:8px;flex-wrap:wrap;margin-top:17px}
+.calls-hero-pills span{padding:7px 11px;border:1px solid #ffffff20;border-radius:99px;background:#ffffff0d;color:#e5e8f4;font-size:11px}
+.calls-hero-art{position:relative;width:112px;height:112px;flex:0 0 112px;display:grid;place-items:center;border-radius:35px;background:linear-gradient(145deg,#ff5ca8,#8d7cff);box-shadow:0 15px 45px #090d1766;transform:rotate(7deg)}
+.calls-orbit{width:67px;height:67px;display:grid;place-items:center;border:2px solid #ffffffaa;border-radius:50%;font-size:35px;color:white}
+.calls-hero-art>span{position:absolute;right:-8px;top:-10px;color:#fff;font-size:29px;text-shadow:0 3px 15px #0008}
+.calls-workspace{gap:17px;padding:20px}
+.calls-section-head{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.calls-section-head h2{font-size:21px;margin:5px 0}
+.calls-section-head p{margin:0}
+.calls-live-label{display:flex;align-items:center;gap:8px;padding:8px 11px;border:1px solid #315b55;border-radius:99px;background:#112b2a;color:#a8e8d0;font-size:10px;font-weight:800;letter-spacing:.7px;white-space:nowrap}
+.calls-live-label i{width:7px;height:7px;border-radius:50%;background:#64d7a4;box-shadow:0 0 10px #64d7a4}
+.calls-create-grid{display:grid;grid-template-columns:1fr 1fr;gap:13px}
+.calls-create-card{display:grid;gap:10px;padding:17px;border:1px solid #49375f;border-radius:16px;background:linear-gradient(145deg,#1b2037,#111a2a)}
+.calls-join-card{border-color:#31505f;background:linear-gradient(145deg,#172a38,#111a2a)}
+.calls-card-icon{width:42px;height:42px;display:grid;place-items:center;border-radius:14px;background:#342543;color:#ff9bc8;font-size:22px}
+.calls-join-card .calls-card-icon{background:#193a43;color:#80e0e8}
+.calls-create-card h3{font-size:16px;margin:2px 0 0}
+.calls-create-card p{font-size:12px;color:var(--muted);line-height:1.5;margin:0;min-height:36px}
+.calls-create-card button{width:100%;margin-top:2px}
+.calls-create-card input{min-width:0}
+.calls-active-card{padding:15px;background:linear-gradient(160deg,#101a2a,#0b1220);border:1px solid #2c3a52}
+.calls-active-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.calls-active-title{display:block;margin-top:5px;font-size:16px}
+.calls-active-card .videos{margin:15px 0}
+.call-video-tile{position:relative;min-width:0;overflow:hidden;border:1px solid #34435b;border-radius:14px;background:radial-gradient(ellipse at 50% 35%,#283550,#080d17 75%);min-height:185px}
+.call-video-tile video{display:block;width:100%;height:100%;min-height:185px;max-height:340px;object-fit:cover;background:transparent;border-radius:0}
+.call-video-label{position:absolute;left:10px;bottom:10px;padding:5px 9px;border:1px solid #ffffff22;border-radius:99px;background:#080d17cc;color:#f4f7ff;font-size:11px}
+.calls-controls{display:flex;gap:9px;flex-wrap:wrap;padding-top:12px;border-top:1px solid #26334a}
+.calls-room-list{padding:18px}
+.calls-room-list .section-head{align-items:center}
+.calls-room-list .section-head p{margin:5px 0 0}
+.calls-reminder{display:flex;gap:12px;align-items:flex-start;padding:15px 17px;border:1px solid #4b3d5d;border-radius:15px;background:linear-gradient(110deg,#211d35,#142438);color:#dce5f5}
+.calls-reminder>span{font-size:22px;color:#ff8fc2}
+.calls-reminder b{font-size:13px}
+.calls-reminder p{font-size:12px;line-height:1.6;color:#b5c0d3;margin:4px 0 0}
+#roomStatus{padding-left:3px}
+@media(max-width:600px){.calls-hero{min-height:0;padding:21px}.calls-hero-art{width:68px;height:68px;flex-basis:68px;border-radius:22px}.calls-orbit{width:45px;height:45px;font-size:24px}.calls-hero-pills span{font-size:10px}.calls-workspace{padding:13px}.calls-section-head{align-items:flex-start;flex-direction:column}.calls-live-label{align-self:flex-start}.calls-create-grid{grid-template-columns:1fr}.calls-create-card p{min-height:0}.calls-active-card{padding:10px}.calls-active-head{align-items:flex-start;flex-direction:column}.call-video-tile,.call-video-tile video{min-height:150px}.calls-controls button{flex:1 1 auto}.calls-room-list{padding:13px}}
