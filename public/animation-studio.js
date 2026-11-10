@@ -45,15 +45,17 @@ function background(bg,t){
  }
 }
 function character(key,x,base,t,action){
- const c=chars[key],bounce=action==='bounce'?Math.abs(Math.sin(t*5+(key==='b'?1:0)))*28:action==='dance'?Math.sin(t*7+(key==='b'?2:0))*14:Math.sin(t*2+(key==='b'?1:0))*4;
- const lean=action==='dance'?Math.sin(t*7)*.15:Math.sin(t*2)*.025;
+ const phase=t*9+(key==='b'?Math.PI:0),step=action==='walk'?Math.sin(phase):0,stepLift=action==='walk'?Math.max(0,Math.cos(phase))*13:0;
+ const bounce=action==='bounce'?Math.abs(Math.sin(t*5+(key==='b'?1:0)))*28:action==='dance'?Math.sin(t*7+(key==='b'?2:0))*14:action==='walk'?Math.abs(Math.sin(phase))*5:Math.sin(t*2+(key==='b'?1:0))*4;
+ const lean=action==='dance'?Math.sin(t*7)*.15:action==='walk'?step*.08:Math.sin(t*2)*.025;
  ctx.save();ctx.translate(x,base-bounce);ctx.rotate(lean);
- // legs and shoes
- ctx.strokeStyle='#303044';ctx.lineWidth=17;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(-18,-15);ctx.lineTo(-23,48);ctx.moveTo(18,-15);ctx.lineTo(24,48);ctx.stroke();
- rounded(-43,39,38,15,8,'#24283a');rounded(8,39,38,15,8,'#24283a');
- // body and arms
+ // Alternating legs and shoes create a visible walking cycle
+ ctx.strokeStyle='#303044';ctx.lineWidth=17;ctx.lineCap='round';ctx.beginPath();
+ if(action==='walk'){ctx.moveTo(-18,-15);ctx.lineTo(-18-step*25,38-stepLift);ctx.moveTo(18,-15);ctx.lineTo(18+step*25,38-stepLift)}else{ctx.moveTo(-18,-15);ctx.lineTo(-23,48);ctx.moveTo(18,-15);ctx.lineTo(24,48)}ctx.stroke();
+ if(action==='walk'){rounded(-43-step*25,31-stepLift,38,15,8,'#24283a');rounded(8+step*25,31-stepLift,38,15,8,'#24283a')}else{rounded(-43,39,38,15,8,'#24283a');rounded(8,39,38,15,8,'#24283a')}
+ // body and swinging arms
  rounded(-52,-150,104,145,28,c.outfit);
- ctx.strokeStyle='#e9ae88';ctx.lineWidth=18;ctx.beginPath();ctx.moveTo(-48,-126);ctx.lineTo(-72,-65+(action==='wave'?Math.sin(t*8)*12:0));ctx.moveTo(48,-126);ctx.lineTo(70,-65);ctx.stroke();
+ ctx.strokeStyle='#e9ae88';ctx.lineWidth=18;ctx.beginPath();ctx.moveTo(-48,-126);ctx.lineTo(-72-(action==='walk'?step*22:0),-65+(action==='wave'?Math.sin(t*8)*12:0));ctx.moveTo(48,-126);ctx.lineTo(70+(action==='walk'?step*22:0),-65);ctx.stroke();
  // neck and head
  rounded(-13,-177,26,34,8,'#e9ae88');
  ctx.fillStyle='#f1bd98';ctx.beginPath();ctx.ellipse(0,-208,57,66,0,0,7);ctx.fill();
@@ -78,7 +80,10 @@ function character(key,x,base,t,action){
 function draw(t){
  const s=scene();background(s.bg,t);
  const action=s.action;
- character('a',300,435,t,action);character('b',665,435,t,action);
+ // Walk each character across the set in opposite directions, looping smoothly
+ const walkA=action==='walk'?150+((t*105)%660):300;
+ const walkB=action==='walk'?810-((t*105)%660):665;
+ character('a',walkA,435,t,action);character('b',walkB,435,t,action);
  const line=s.lines.length?s.lines[Math.floor(t/2.8)%s.lines.length]:null;
  if(line){
   const x=line.speaker==='a'?360:600,y=70,w=500,h=105;
