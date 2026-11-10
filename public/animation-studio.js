@@ -17,7 +17,7 @@ function syncControls(){
  $('animSpeaker').innerHTML=activeActors.map(k=>'<option value="'+k+'">'+esc(chars[k].name)+'</option>').join('');
  $('animSceneTitle').textContent='Scene '+(current+1)+' · '+names[scene().bg];
  $('animTime').textContent='Scene '+(current+1)+' of '+scenes.length;
- $('animScriptList').innerHTML=scene().lines.length?scene().lines.map((l,i)=>'<div class="anim-script-line"><b>'+esc(chars[l.speaker].name)+'</b><span>'+esc(l.text)+'</span><button type="button" data-remove-line="'+i+'" aria-label="Remove dialogue">×</button></div>').join(''):'<p class="small muted">No dialogue yet. Add a line to start the conversation.</p>';
+ $('animScriptList').innerHTML=scene().lines.length?scene().lines.map((l,i)=>'<div class="anim-script-line"><b>'+esc(chars[l.speaker].name)+'</b><span>'+esc(l.text)+' <small>· '+esc(({talk:'Talking',laugh:'Laughing',think:'Thinking',point:'Pointing',wave:'Waving',cheer:'Celebrating',sit:'Sitting'}[l.action]||'Talking'))+'</small></span><button type="button" data-remove-line="'+i+'" aria-label="Remove dialogue">×</button></div>').join(''):'<p class="small muted">No dialogue yet. Add a line to start the conversation.</p>';
  document.querySelectorAll('[data-bg]').forEach(b=>b.classList.toggle('selected',b.dataset.bg===scene().bg));
  $('animAction').value=scene().action;$('animDuration').value=String(scene().duration);
  ['animCamera','animFilter','animProp','animTitle','animTransition'].forEach((id,i)=>{const key=['camera','filter','prop','title','transition'][i];$(id).value=scene()[key]||({camera:'wide',filter:'none',prop:'none',title:'',transition:'cut'}[key])});
@@ -95,16 +95,16 @@ function draw(t){
  const s=scene();background(s.bg,t);
  const action=s.action,basePositions=activeActors.length===1?[480]:activeActors.length===2?[300,665]:activeActors.length===3?[190,480,770]:[145,365,595,815];
  let line;
+ line=s.lines.length?s.lines[Math.min(s.lines.length-1,Math.floor(t/(Number(s.duration)/s.lines.length)))]:null;
  const pos={};activeActors.forEach((key,i)=>{pos[key]=(action==='walk'||action==='run')?(activeActors.length===2?(i===0?150+((t*(action==='run'?180:105))%660):810-((t*(action==='run'?180:105))%660)):Math.max(115,Math.min(845,basePositions[i]+Math.sin(t*(action==='run'?3.1:1.8)+i)*115))):basePositions[i]});if((action==='highfive'||action==='handshake')&&activeActors.length>=2){pos[activeActors[0]]=390;pos[activeActors[1]]=570}
  ctx.save();
  const camera=s.camera||'wide',zoom=camera==='close'?1.48:camera==='focus-a'||camera==='focus-b'?1.32:camera==='over'?1.12:1;
  ctx.translate(480,270);ctx.scale(zoom,zoom);ctx.translate(-480, -270);
  if(camera==='focus-a'&&pos.a)ctx.translate(300-pos.a,0);
  if(camera==='focus-b'&&pos.b)ctx.translate(665-pos.b,0);
- if(action==='sit'){activeActors.forEach(key=>{const x=pos[key];rounded(x-58,395,116,16,7,'#80583f');rounded(x-48,410,12,35,4,'#604431');rounded(x+36,410,12,35,4,'#604431');rounded(x-62,305,12,100,6,'#80583f')})}activeActors.forEach(key=>character(key,pos[key],435,t,action==='sit'?'sit':(line&&line.speaker===key?'talk':(action==='talk'?'idle':action))));
+ activeActors.filter(key=>action==='sit'||chars[key].gesture==='sit'||(line&&line.speaker===key&&line.action==='sit')).forEach(key=>{const x=pos[key];rounded(x-58,395,116,16,7,'#80583f');rounded(x-48,410,12,35,4,'#604431');rounded(x+36,410,12,35,4,'#604431');rounded(x-62,305,12,100,6,'#80583f')});activeActors.forEach(key=>character(key,pos[key],435,t,line&&line.speaker===key?(line.action||'talk'):(action==='sit'?'sit':(action==='talk'?'idle':action))));
  ctx.restore();
  const actionProp=({read:'📖',phone:'📱',sleep:'💤',laugh:'😂'}[action])||s.prop;if(actionProp&&actionProp!=='none'){ctx.font='58px system-ui';ctx.textAlign='center';ctx.fillText(actionProp,850,470)}
- line=s.lines.length?s.lines[Math.min(s.lines.length-1,Math.floor(t/(Number(s.duration)/s.lines.length)))]:null;
  if(line){
   const x=(pos[line.speaker]||480),y=65,w=500,h=105;
   rounded(Math.max(255,Math.min(705,x))-w/2,y,w,h,22,'#ffffffef');ctx.strokeStyle='#fff';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(x-20,y+h-2);ctx.lineTo(x-4,y+h+25);ctx.lineTo(x+18,y+h-2);ctx.fillStyle='#ffffffef';ctx.fill();
@@ -146,7 +146,7 @@ document.querySelectorAll('[data-avatar]').forEach(b=>b.addEventListener('click'
 document.querySelectorAll('[data-bg]').forEach(b=>b.addEventListener('click',()=>{scene().bg=b.dataset.bg;syncControls()}));
 $('animAction').addEventListener('change',e=>scene().action=e.target.value);
 $('animDuration').addEventListener('change',e=>{scene().duration=Number(e.target.value);syncControls()});
-$('animAddLine').addEventListener('click',()=>{const text=$('animLine').value.trim();if(!text){status('Write a dialogue line first.');return}const speaker=$('animSpeaker').value;scene().lines.push({speaker,text});$('animLine').value='';syncControls();status('Dialogue added to Scene '+(current+1)+'.')});
+$('animAddLine').addEventListener('click',()=>{const text=$('animLine').value.trim();if(!text){status('Write a dialogue line first.');return}const speaker=$('animSpeaker').value;scene().lines.push({speaker,text,action:$('animLineAction').value||'talk'});$('animLine').value='';syncControls();status('Dialogue added to Scene '+(current+1)+'.')});
 $('animScriptList').addEventListener('click',e=>{const b=e.target.closest('[data-remove-line]');if(b){scene().lines.splice(Number(b.dataset.removeLine),1);syncControls()}});
 $('animSpeak').addEventListener('click',()=>{const text=$('animLine').value.trim();if(!text)return status('Write a line to preview the voice.');if(!('speechSynthesis'in window))return status('Voice preview is not available in this browser.');speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text),voices=speechSynthesis.getVoices(),choice=$('animVoice').value;u.rate=Number($('animRate').value);u.pitch=Number($('animPitch').value);if(choice!==''&&voices[Number(choice)])u.voice=voices[Number(choice)];speechSynthesis.speak(u)});
 $('animAddScene').addEventListener('click',()=>{if(scenes.length>=8)return status('You can add up to 8 scenes to one cartoon.');scenes.push({bg:scene().bg,action:'talk',duration:6,lines:[],camera:'wide',filter:'none',prop:'none',title:'',transition:'fade'});selectScene(scenes.length-1);status('New scene added. Choose its background and add dialogue.')});
