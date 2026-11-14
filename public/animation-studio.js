@@ -5,8 +5,8 @@ const palettes={classroom:['#8dc7e8','#f4d7a1','#49627b'],city:['#111b42','#ed8b
 const names={classroom:'Classroom',city:'City night',park:'Park',home:'Living room',space:'Space',beach:'Beach',cafe:'Cafe',office:'Office',library:'Library',hospital:'Hospital',shop:'Shop'};
 const chars={a:{name:'Alex',look:'cool',outfit:'#8b5cf6',mood:'happy',skin:'#f1bd98',hairColor:'#24263a'},b:{name:'Jamie',look:'happy',outfit:'#ec4899',mood:'surprised',skin:'#a96845',hairColor:'#633c2d'},c:{name:'Taylor',look:'nerd',outfit:'#16a085',mood:'happy',skin:'#d99a70',hairColor:'#342b37'},d:{name:'Riley',look:'wild',outfit:'#e67e22',mood:'surprised',skin:'#70432f',hairColor:'#d84c83'}};
 const activeActors=['a','b'];
-const scenes=[{bg:'classroom',action:'talk',duration:6,lines:[{speaker:'a',text:'I studied all night… but forgot the exam was tomorrow!'}],camera:'wide',filter:'none',prop:'none',title:'',transition:'cut'}];
-let current=0,active='a',playing=false,playStart=0,raf=0,blob=null,url=null,recording=false,exportTimer=null,customBackground=null,musicAudio=null,musicUrl=null,audioContext=null,musicDestination=null,voiceRecorder=null,voiceChunks=[],voiceStream=null,voiceAudio=null,voiceUrl=null;
+const scenes=[{bg:'classroom',action:'talk',duration:6,lines:[{speaker:'a',text:'I studied all night… but forgot the exam was tomorrow!'}],camera:'wide',filter:'none',prop:'none',title:'',transition:'cut',keyframes:[]}];
+let current=0,active='a',playing=false,playStart=0,previewTime=0,raf=0,blob=null,url=null,recording=false,exportTimer=null,customBackground=null,musicAudio=null,musicUrl=null,audioContext=null,musicDestination=null,voiceRecorder=null,voiceChunks=[],voiceStream=null,voiceAudio=null,voiceUrl=null;
 const scene=()=>scenes[current], duration=()=>scenes.reduce((n,s)=>n+Number(s.duration),0);
 function status(s){$('animStatus').textContent=s}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
@@ -17,6 +17,11 @@ function syncControls(){
  $('animSpeaker').innerHTML=activeActors.map(k=>'<option value="'+k+'">'+esc(chars[k].name)+'</option>').join('');
  $('animSceneTitle').textContent='Scene '+(current+1)+' · '+names[scene().bg];
  $('animTime').textContent='Scene '+(current+1)+' of '+scenes.length;
+ $('animScrub').max=String(scene().duration);
+ $('animScrub').value=String(Math.min(previewTime,Number(scene().duration)));
+ $('animPlayheadLabel').textContent='00:'+String(Math.floor(previewTime/60)).padStart(2,'0')+'.'+String(Math.floor(previewTime%60)).padStart(2,'0');
+ const keys=Array.isArray(scene().keyframes)?scene().keyframes:[];
+ $('animKeyframeTrack').innerHTML=keys.length?keys.map((k,i)=>'<button type="button" class="anim-keyframe-dot" data-keyframe="'+i+'" style="left:'+Math.max(0,Math.min(100,Number(k.time)/Number(scene().duration)*100))+'%" title="'+esc(k.action)+' at '+Number(k.time).toFixed(1)+'s">◆</button>').join(''):'<span class="anim-keyframe-empty">No keyframes yet</span>';
  $('animScriptList').innerHTML=scene().lines.length?scene().lines.map((l,i)=>'<div class="anim-script-line"><b>'+esc(chars[l.speaker].name)+'</b><span>'+esc(l.text)+' <small>· '+esc(({talk:'Talking',laugh:'Laughing',think:'Thinking',point:'Pointing',wave:'Waving',cheer:'Celebrating',sit:'Sitting'}[l.action]||'Talking'))+'</small></span><button type="button" data-remove-line="'+i+'" aria-label="Remove dialogue">×</button></div>').join(''):'<p class="small muted">No dialogue yet. Add a line to start the conversation.</p>';
  document.querySelectorAll('[data-bg]').forEach(b=>b.classList.toggle('selected',b.dataset.bg===scene().bg));
  $('animAction').value=scene().action;$('animDuration').value=String(scene().duration);
@@ -93,7 +98,8 @@ function character(key,x,base,t,action){
 }
 function draw(t){
  const s=scene();background(s.bg,t);
- const action=s.action,basePositions=activeActors.length===1?[480]:activeActors.length===2?[300,665]:activeActors.length===3?[190,480,770]:[145,365,595,815];
+ const keys=Array.isArray(s.keyframes)?s.keyframes:[],activeKey=keys.filter(k=>Number(k.time)<=t).sort((a,b)=>Number(a.time)-Number(b.time)).pop();
+ const action=activeKey?activeKey.action:s.action,basePositions=activeActors.length===1?[480]:activeActors.length===2?[300,665]:activeActors.length===3?[190,480,770]:[145,365,595,815];
  let line;
  line=s.lines.length?s.lines[Math.min(s.lines.length-1,Math.floor(t/(Number(s.duration)/s.lines.length)))]:null;
  const pos={};activeActors.forEach((key,i)=>{pos[key]=(action==='walk'||action==='run')?(activeActors.length===2?(i===0?150+((t*(action==='run'?180:105))%660):810-((t*(action==='run'?180:105))%660)):Math.max(115,Math.min(845,basePositions[i]+Math.sin(t*(action==='run'?3.1:1.8)+i)*115))):basePositions[i]});if((action==='highfive'||action==='handshake')&&activeActors.length>=2){pos[activeActors[0]]=390;pos[activeActors[1]]=570}
@@ -118,8 +124,8 @@ function draw(t){
  ctx.fillStyle='#fff';ctx.textAlign='right';ctx.font='bold 17px system-ui';ctx.fillText('SCENE '+(current+1),930,34);
 }
 function wrapText(text,x,y,max,lineH){let words=text.split(' '),line='';for(const word of words){const test=line?line+' '+word:word;if(ctx.measureText(test).width>max&&line){ctx.fillText(line,x,y);line=word;y+=lineH}else line=test}ctx.fillText(line,x,y)}
-function tick(now){if(playing){let elapsed=(now-playStart)/1000,acc=0,idx=0;while(idx<scenes.length-1&&elapsed>=acc+Number(scenes[idx].duration)){acc+=Number(scenes[idx].duration);idx++}if(idx!==current){current=idx;syncControls()}draw(elapsed-acc);if(elapsed>=duration()){playing=false;current=scenes.length-1;syncControls();status('Story preview finished. You can replay or export your cartoon.')}}else draw(now/1000);raf=requestAnimationFrame(tick)}
-function selectScene(i){current=i;syncControls();draw(0)}
+function tick(now){if(playing){let elapsed=(now-playStart)/1000,acc=0,idx=0;while(idx<scenes.length-1&&elapsed>=acc+Number(scenes[idx].duration)){acc+=Number(scenes[idx].duration);idx++}if(idx!==current){current=idx;syncControls()}draw(elapsed-acc);if(elapsed>=duration()){playing=false;current=scenes.length-1;syncControls();status('Story preview finished. You can replay or export your cartoon.')}}else draw(previewTime);raf=requestAnimationFrame(tick)}
+function selectScene(i){current=i;previewTime=0;syncControls();draw(0)}
 function updateCharacter(){const c=chars[active];c.name=$('animName').value.trim()||'Character';c.outfit=$('animOutfit').value;c.mood=$('animMood').value;c.skin=$('animSkin').value;c.hairColor=$('animHairColor').value;c.gesture=$('animGesture').value;syncControls()}
 
 function downloadBlob(name,type,data){const u=URL.createObjectURL(new Blob([data],{type}));const a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1200)}
@@ -149,10 +155,14 @@ $('animDuration').addEventListener('change',e=>{scene().duration=Number(e.target
 $('animAddLine').addEventListener('click',()=>{const text=$('animLine').value.trim();if(!text){status('Write a dialogue line first.');return}const speaker=$('animSpeaker').value;scene().lines.push({speaker,text,action:$('animLineAction').value||'talk'});$('animLine').value='';syncControls();status('Dialogue added to Scene '+(current+1)+'.')});
 $('animScriptList').addEventListener('click',e=>{const b=e.target.closest('[data-remove-line]');if(b){scene().lines.splice(Number(b.dataset.removeLine),1);syncControls()}});
 $('animSpeak').addEventListener('click',()=>{const text=$('animLine').value.trim();if(!text)return status('Write a line to preview the voice.');if(!('speechSynthesis'in window))return status('Voice preview is not available in this browser.');speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text),voices=speechSynthesis.getVoices(),choice=$('animVoice').value;u.rate=Number($('animRate').value);u.pitch=Number($('animPitch').value);if(choice!==''&&voices[Number(choice)])u.voice=voices[Number(choice)];speechSynthesis.speak(u)});
-$('animAddScene').addEventListener('click',()=>{if(scenes.length>=8)return status('You can add up to 8 scenes to one cartoon.');scenes.push({bg:scene().bg,action:'talk',duration:6,lines:[],camera:'wide',filter:'none',prop:'none',title:'',transition:'fade'});selectScene(scenes.length-1);status('New scene added. Choose its background and add dialogue.')});
+$('animAddScene').addEventListener('click',()=>{if(scenes.length>=20)return status('You can add up to 20 scenes to one movie.');scenes.push({bg:scene().bg,action:'talk',duration:6,lines:[],camera:'wide',filter:'none',prop:'none',title:'',transition:'fade',keyframes:[]});selectScene(scenes.length-1);status('New scene added. Choose its background and add dialogue.')});
+$('animDuplicateScene').addEventListener('click',()=>{if(scenes.length>=20)return status('You can add up to 20 scenes to one movie.');const copy=JSON.parse(JSON.stringify(scene()));scenes.splice(current+1,0,copy);selectScene(current+1);status('Scene duplicated. Edit the copy without changing the original.')});
+$('animScrub').addEventListener('input',e=>{previewTime=Number(e.target.value);$('animPlayheadLabel').textContent='00:'+String(Math.floor(previewTime/60)).padStart(2,'0')+'.'+String(Math.floor(previewTime%60)).padStart(2,'0');draw(previewTime)});
+$('animAddKeyframe').addEventListener('click',()=>{scene().keyframes=Array.isArray(scene().keyframes)?scene().keyframes:[];const time=Number($('animScrub').value);scene().keyframes=scene().keyframes.filter(k=>Math.abs(Number(k.time)-time)>.05);scene().keyframes.push({time,action:$('animAction').value});scene().keyframes.sort((a,b)=>a.time-b.time);syncControls();draw(previewTime);status('Action keyframe added at '+time.toFixed(1)+' seconds.')});
+$('animKeyframeTrack').addEventListener('click',e=>{const b=e.target.closest('[data-keyframe]');if(!b)return;const k=scene().keyframes[Number(b.dataset.keyframe)];if(!k)return;previewTime=Number(k.time);$('animScrub').value=String(previewTime);syncControls();draw(previewTime)});
 $('animSceneList').addEventListener('click',e=>{const del=e.target.closest('[data-delete-scene]');if(del){e.stopPropagation();if(scenes.length===1)return;scenes.splice(Number(del.dataset.deleteScene),1);current=Math.min(current,scenes.length-1);syncControls();return}const b=e.target.closest('[data-scene]');if(b)selectScene(Number(b.dataset.scene))});
 $('animPlay').addEventListener('click',()=>{if(playing)return;playing=true;playStart=performance.now();current=0;syncControls();status('Playing your cartoon story…')});
-$('animStop').addEventListener('click',()=>{playing=false;current=0;syncControls();draw(0)});
+$('animStop').addEventListener('click',()=>{playing=false;current=0;previewTime=0;syncControls();draw(0)});
 function stopStream(stream){stream.getVideoTracks().forEach(t=>t.stop())}
 $('animCreate').addEventListener('click',()=>{
  if(recording)return;if(!canvas.captureStream||!window.MediaRecorder)return status('Video export is not supported in this browser. Try an updated Chrome or Edge browser.');
