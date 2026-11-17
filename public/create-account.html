@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090d17">
+<title>Create account — CHARTBOOK</title>
+<link rel="stylesheet" href="/developer-access.css">
+</head>
+<body>
+<main class="developer-gate">
+  <div class="developer-gate-shell">
+    <a class="create-page-back" href="/" aria-label="Back to CHARTBOOK login">← Back to login</a>
+    <div class="developer-gate-brand">
+      <div class="developer-gate-mark">C</div>
+      <div><strong>CHART<span>BOOK</span></strong><small>YOUR PEOPLE. YOUR SPACE.</small></div>
+    </div>
+    <div class="developer-gate-intro">
+      <div class="developer-gate-eyebrow">JOIN THE COMMUNITY</div>
+      <h1>Create your <span>CHARTBOOK account.</span></h1>
+      <p>Set up your member profile and get ready to connect, share and discover.</p>
+    </div>
+    <section class="gate-panel create-account-panel" aria-labelledby="createAccountTitle">
+      <div class="gate-panel-top">
+        <div><div class="gate-panel-kicker">NEW MEMBER</div><h2 id="createAccountTitle">Create an account</h2></div>
+        <span class="preview-pill">PREVIEW</span>
+      </div>
+      <p class="gate-panel-description">Enter the details you would use when member registration is activated.</p>
+      <form id="createAccountPreviewForm" class="create-account-form">
+        <label for="createName">Display name</label>
+        <input id="createName" name="displayName" type="text" maxlength="40" placeholder="Choose a display name" autocomplete="off" required>
+        <label for="createEmail">Email address</label>
+        <input id="createEmail" name="email" type="email" placeholder="you@example.com" autocomplete="off" required>
+        <label for="createPassword">Create password</label>
+        <input id="createPassword" name="password" type="password" placeholder="Create a password" autocomplete="new-password" required>
+        <label for="confirmPassword">Confirm password</label>
+        <input id="confirmPassword" name="confirmPassword" type="password" placeholder="Enter your password again" autocomplete="new-password" required>
+        <button class="member-login-preview-button" type="submit">Create account <span>→</span></button>
+      </form>
+      <p class="preview-disclaimer">Preview only. Registration is not connected yet. This form does not send or save your details. Do not enter a real password.</p>
+      <div id="createAccountStatus" class="login-preview-status" role="status" aria-live="polite"></div>
+      <div class="gate-login-links"><span>Already have an account?</span><a href="/">Sign in</a></div>
+    </section>
+    <footer class="developer-gate-footer">© CHARTBOOK · Built for connection. Use thoughtfully.</footer>
+  </div>
+</main>
+<script>
+(()=>{const form=document.getElementById('createAccountPreviewForm');const status=document.getElementById('createAccountStatus');form.addEventListener('submit',event=>{event.preventDefault();status.textContent='Thanks for previewing CHARTBOOK registration. Member account creation will be enabled when Supabase Authentication is connected.';form.reset();});})();
+</script>
+</body>
+</html>
