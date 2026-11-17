@@ -1,0 +1,24 @@
+(()=>{'use strict';
+const $=id=>document.getElementById(id);const key='chartbook_world_joined_v1';
+const communities=[
+{ id:'global-creators',icon:'🎨',name:'Global Creators',tag:'Creativity',desc:'Share original art, design ideas, animation experiments and creator tips.',members:'Creative community'},
+{ id:'tech-builders',icon:'💻',name:'Technology & Builders',tag:'Technology',desc:'Discuss coding, digital projects, useful tools and responsible innovation.',members:'Learning community'},
+{ id:'student-network',icon:'📚',name:'Student Network',tag:'Learning',desc:'Study together, exchange revision ideas and celebrate academic progress.',members:'Study community'},
+{ id:'football-world',icon:'⚽',name:'Football World',tag:'Sports',desc:'Talk about teams, competitions, match moments and grassroots football.',members:'Sports community'},
+{ id:'music-room',icon:'🎧',name:'Music & Culture',tag:'Culture',desc:'Discover sounds, discuss culture and share your own original work.',members:'Culture community'},
+{ id:'community-action',icon:'🌱',name:'Community Action',tag:'Community',desc:'Ideas for volunteering, local projects and positive community change.',members:'Impact community'},
+{ id:'games-arena',icon:'🎮',name:'Games & Strategy',tag:'Gaming',desc:'Share game recommendations, strategies and friendly community challenges.',members:'Gaming community'},
+{ id:'ideas-forum',icon:'🌍',name:'World Ideas Forum',tag:'Discussion',desc:'Thoughtful conversations about science, society, creativity and the future.',members:'Open discussion'}
+];
+let joined=new Set();try{joined=new Set(JSON.parse(localStorage.getItem(key)||'[]'))}catch{}
+let filter='All';
+function renderCommunities(){const q=($('worldSearch')?.value||'').trim().toLowerCase();const list=communities.filter(c=>(filter==='All'||c.tag===filter)&&(!q||(c.name+' '+c.desc+' '+c.tag).toLowerCase().includes(q)));$('worldCommunities').innerHTML=list.length?list.map(c=>'<article class="world-card"><div class="world-card-top"><span class="world-icon">'+c.icon+'</span><span class="world-tag">'+c.tag+'</span></div><h3>'+c.name+'</h3><p>'+c.desc+'</p><span class="small">'+c.members+'</span><button class="quiet-btn '+(joined.has(c.id)?'joined':'')+'" data-world-join="'+c.id+'">'+(joined.has(c.id)?'✓ Joined on this device':'+ Join community')+'</button></article>').join(''):'<div class="world-empty">No communities match that search.</div>';document.querySelectorAll('[data-world-join]').forEach(b=>b.onclick=()=>{const id=b.dataset.worldJoin;if(joined.has(id))joined.delete(id);else joined.add(id);localStorage.setItem(key,JSON.stringify([...joined]));renderCommunities();renderJoined()})}
+function renderJoined(){const names=communities.filter(c=>joined.has(c.id));$('worldJoined').innerHTML=names.length?names.map(c=>'<div class="world-post"><b>'+c.icon+' '+c.name+'</b><p>You have marked this community as joined on this browser.</p></div>').join(''):'<div class="world-empty">You have not joined any communities on this device yet.</div>'}
+async function loadWorldPosts(){const box=$('worldPublicPosts');try{const base=(window.CHARTBOOK_SUPABASE_URL||'').replace(/\/$/,'');const apiKey=window.CHARTBOOK_SUPABASE_ANON_KEY;if(!base||!apiKey)throw Error('Feed connection is not configured.');const url=base+'/rest/v1/chartbook_posts?select=id,author_name,body,created_at&order=created_at.desc&limit=5';const res=await fetch(url,{headers:{apikey:apiKey,Authorization:'Bearer '+apiKey}});if(!res.ok)throw Error('Public feed is unavailable right now.');const rows=await res.json();box.innerHTML=rows.length?rows.map(p=>'<article class="world-post"><b>'+safe(p.author_name||'Community member')+' · '+new Date(p.created_at).toLocaleDateString()+'</b><p>'+safe(p.body||'Shared a media post.')+'</p></article>').join(''):'<div class="world-empty">No public posts yet. Visit Home to start a conversation.</div>'}catch(e){box.innerHTML='<div class="world-empty">Could not load the public community feed. You can still explore the community directory.</div>'}}
+function safe(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+$('worldSearch')?.addEventListener('input',renderCommunities);
+document.querySelectorAll('[data-world-filter]').forEach(b=>b.onclick=()=>{filter=b.dataset.worldFilter;document.querySelectorAll('[data-world-filter]').forEach(x=>x.classList.toggle('active',x===b));renderCommunities()});
+$('worldRefresh')?.addEventListener('click',loadWorldPosts);
+$('worldGoHome')?.addEventListener('click',()=>document.querySelector('[data-view="feed"]')?.click());
+renderCommunities();renderJoined();loadWorldPosts();
+})();
